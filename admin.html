@@ -2,145 +2,275 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>REWARD BD Admin</title>
-<style>
-body{margin:0;background:#f1f5f9;font-family:Arial}
-header{background:#087f5b;color:white;padding:20px}
-main{padding:15px;max-width:700px;margin:auto}
-.card{background:white;padding:16px;margin:12px 0;border-radius:12px}
-button{padding:10px 15px;border:0;border-radius:7px;margin:5px;cursor:pointer}
-.approve{background:#087f5b;color:white}
-.reject{background:#dc2626;color:white}
-#logout{background:#334155;color:white}
-small{color:#64748b}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>REWARD BD - Admin Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f1f5f9;
+      color: #172033;
+    }
+    header {
+      background: #172554;
+      color: white;
+      padding: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    header h2 { margin: 0; font-size: 20px; }
+    main { max-width: 950px; margin: 25px auto; padding: 15px; }
+    .panel {
+      background: white;
+      padding: 22px;
+      border-radius: 12px;
+      box-shadow: 0 3px 12px #0001;
+      margin-bottom: 18px;
+    }
+    input {
+      width: 100%;
+      padding: 13px;
+      margin: 8px 0;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 16px;
+    }
+    button {
+      border: 0;
+      padding: 10px 15px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 4px;
+    }
+    .primary { background: #2563eb; color: white; }
+    .approve { background: #16a34a; color: white; }
+    .reject { background: #dc2626; color: white; }
+    .logout { background: #ef4444; color: white; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 5px; }
+    .user {
+      border: 1px solid #e2e8f0;
+      border-radius: 9px;
+      padding: 15px;
+      margin-top: 12px;
+    }
+    .muted { color: #64748b; font-size: 14px; }
+    #message { margin-top: 12px; color: #b91c1c; }
+    #dashboard { display: none; }
+  </style>
 </head>
 <body>
 
 <header>
-<h2>REWARD BD</h2>
-<p>Admin Dashboard</p>
-<button id="logout">Logout</button>
+  <h2>REWARD BD Admin</h2>
+  <button class="logout" id="logoutBtn" style="display:none">Logout</button>
 </header>
 
 <main>
-<h3>User Management</h3>
-<p id="message">Loading...</p>
-<div id="users"></div>
+  <section class="panel" id="loginPanel">
+    <h2>Admin Login</h2>
+    <input id="email" type="email" placeholder="Admin Email">
+    <input id="password" type="password" placeholder="Password">
+    <button class="primary" id="loginBtn">Login</button>
+    <p class="muted">Admin account দিয়ে লগইন করো।</p>
+    <p id="message"></p>
+  </section>
+
+  <section id="dashboard">
+    <div class="panel">
+      <h2>Admin Dashboard</h2>
+      <p id="welcome"></p>
+      <div class="tabs">
+        <button class="primary" data-filter="all">সব User</button>
+        <button class="primary" data-filter="pending">Pending</button>
+        <button class="primary" data-filter="approved">Approved</button>
+        <button class="primary" data-filter="rejected">Rejected</button>
+      </div>
+      <p id="count" class="muted"></p>
+    </div>
+
+    <div class="panel">
+      <h3>User List</h3>
+      <div id="userList">লোড হচ্ছে...</div>
+    </div>
+  </section>
 </main>
 
 <script type="module">
-import {auth,db} from "./firebase.js";
+  import { auth, db } from "./firebase.js";
 
-import {
- onAuthStateChanged,signOut
-} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+  import {
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    signOut
+  } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
-import {
- doc,getDoc,collection,getDocs,updateDoc
-} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+  import {
+    collection,
+    getDocs,
+    doc,
+    getDoc,
+    updateDoc
+  } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-const usersBox=document.getElementById("users");
-const message=document.getElementById("message");
+  const loginPanel = document.getElementById("loginPanel");
+  const dashboard = document.getElementById("dashboard");
+  const message = document.getElementById("message");
+  const userList = document.getElementById("userList");
+  const count = document.getElementById("count");
+  const logoutBtn = document.getElementById("logoutBtn");
 
-let adminReady=false;
+  let allUsers = [];
+  let currentFilter = "all";
 
-onAuthStateChanged(auth,async(user)=>{
- if(!user){
-   location.href="index.html";
-   return;
- }
+  document.getElementById("loginBtn").addEventListener("click", async () => {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
 
- try{
-   const adminRef=doc(db,"admins",user.uid);
-   const adminSnap=await getDoc(adminRef);
-
-   if(!adminSnap.exists() ||
-      adminSnap.data().role!=="admin" ||
-      adminSnap.data().active!==true){
-      message.textContent="Admin access denied.";
-      await signOut(auth);
+    if (!email || !password) {
+      message.textContent = "Email ও Password দাও।";
       return;
-   }
+    }
 
-   adminReady=true;
-   loadUsers();
+    try {
+      message.textContent = "Login হচ্ছে...";
+      await signInWithEmailAndPassword(auth, email, password);
+    } catch (error) {
+      message.textContent = "Login হয়নি: " + error.message;
+    }
+  });
 
- }catch(error){
-   message.textContent="Error: "+error.message;
- }
-});
+  onAuthStateChanged(auth, async (user) => {
+    if (!user) {
+      loginPanel.style.display = "block";
+      dashboard.style.display = "none";
+      logoutBtn.style.display = "none";
+      return;
+    }
 
-async function loadUsers(){
- try{
-   const result=await getDocs(collection(db,"users"));
-   usersBox.innerHTML="";
+    try {
+      const adminRef = doc(db, "admins", user.uid);
+      const adminSnap = await getDoc(adminRef);
 
-   if(result.empty){
-     message.textContent="No users found.";
-     return;
-   }
+      if (!adminSnap.exists() ||
+          adminSnap.data().role !== "admin" ||
+          adminSnap.data().active !== true) {
+        message.textContent = "এই Account-এর Admin অনুমতি নেই।";
+        await signOut(auth);
+        return;
+      }
 
-   message.textContent="Total users: "+result.size;
+      loginPanel.style.display = "none";
+      dashboard.style.display = "block";
+      logoutBtn.style.display = "inline-block";
+      document.getElementById("welcome").textContent =
+        "স্বাগতম, " + (user.email || "Admin");
 
-   result.forEach((item)=>{
-     const user=item.data();
-     const card=document.createElement("div");
-     card.className="card";
+      await loadUsers();
 
-     const name=document.createElement("h3");
-     name.textContent=user.email || "Unknown User";
+    } catch (error) {
+      message.textContent = "সমস্যা: " + error.message;
+    }
+  });
 
-     const status=document.createElement("p");
-     status.textContent="Status: "+user.status;
+  async function loadUsers() {
+    userList.textContent = "User লোড হচ্ছে...";
 
-     const points=document.createElement("p");
-     points.textContent="Points: "+(user.points || 0);
+    try {
+      const snapshot = await getDocs(collection(db, "users"));
+      allUsers = snapshot.docs.map(item => ({
+        id: item.id,
+        ...item.data()
+      }));
+      showUsers(currentFilter);
+    } catch (error) {
+      userList.textContent = "User লোড হয়নি: " + error.message;
+    }
+  }
 
-     card.append(name,status,points);
+  function showUsers(filter) {
+    currentFilter = filter;
+    userList.replaceChildren();
 
-     if(user.status==="pending"){
-       const approve=document.createElement("button");
-       approve.className="approve";
-       approve.textContent="Approve";
+    const filtered = filter === "all"
+      ? allUsers
+      : allUsers.filter(user => user.status === filter);
 
-       approve.onclick=()=>changeStatus(item.id,"approved");
+    count.textContent = "মোট User: " + filtered.length;
 
-       const reject=document.createElement("button");
-       reject.className="reject";
-       reject.textContent="Reject";
+    if (filtered.length === 0) {
+      userList.textContent = "এই তালিকায় কোনো User নেই।";
+      return;
+    }
 
-       reject.onclick=()=>changeStatus(item.id,"rejected");
+    filtered.forEach(user => {
+      const card = document.createElement("div");
+      card.className = "user";
 
-       card.append(approve,reject);
-     }
+      const name = document.createElement("h3");
+      name.textContent = user.name || "নাম দেওয়া হয়নি";
 
-     usersBox.append(card);
-   });
+      const email = document.createElement("p");
+      email.textContent = "Email: " + (user.email || "নেই");
 
- }catch(error){
-   message.textContent="Error: "+error.message;
- }
-}
+      const status = document.createElement("p");
+      status.textContent = "Status: " + (user.status || "unknown");
 
-async function changeStatus(uid,status){
- if(!adminReady)return;
+      const points = document.createElement("p");
+      points.textContent = "Points: " + (user.points ?? 0);
 
- try{
-   await updateDoc(doc(db,"users",uid),{status:status});
-   message.textContent="User status updated!";
-   loadUsers();
- }catch(error){
-   message.textContent="Error: "+error.message;
- }
-}
+      card.append(name, email, status, points);
 
-document.getElementById("logout").onclick=async()=>{
- await signOut(auth);
- location.href="index.html";
-};
+      if (user.status !== "approved") {
+        const approveBtn = document.createElement("button");
+        approveBtn.className = "approve";
+        approveBtn.textContent = "Approve";
+        approveBtn.addEventListener("click", () =>
+          changeStatus(user.id, "approved")
+        );
+        card.appendChild(approveBtn);
+      }
+
+      if (user.status !== "rejected") {
+        const rejectBtn = document.createElement("button");
+        rejectBtn.className = "reject";
+        rejectBtn.textContent = "Reject";
+        rejectBtn.addEventListener("click", () =>
+          changeStatus(user.id, "rejected")
+        );
+        card.appendChild(rejectBtn);
+      }
+
+      userList.appendChild(card);
+    });
+  }
+
+  async function changeStatus(uid, status) {
+    if (!confirm("User-এর Status " + status + " করতে চাও?")) return;
+
+    try {
+      await updateDoc(doc(db, "users", uid), { status });
+      alert("Status পরিবর্তন হয়েছে।");
+      await loadUsers();
+    } catch (error) {
+      alert("পরিবর্তন হয়নি: " + error.message);
+    }
+  }
+
+  document.querySelectorAll("[data-filter]").forEach(button => {
+    button.addEventListener("click", () => {
+      showUsers(button.dataset.filter);
+    });
+  });
+
+  logoutBtn.addEventListener("click", async () => {
+    await signOut(auth);
+  });
 </script>
+
 </body>
 </html>
