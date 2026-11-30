@@ -1,0 +1,146 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REWARD BD Admin</title>
+<style>
+body{margin:0;background:#f1f5f9;font-family:Arial}
+header{background:#087f5b;color:white;padding:20px}
+main{padding:15px;max-width:700px;margin:auto}
+.card{background:white;padding:16px;margin:12px 0;border-radius:12px}
+button{padding:10px 15px;border:0;border-radius:7px;margin:5px;cursor:pointer}
+.approve{background:#087f5b;color:white}
+.reject{background:#dc2626;color:white}
+#logout{background:#334155;color:white}
+small{color:#64748b}
+</style>
+</head>
+<body>
+
+<header>
+<h2>REWARD BD</h2>
+<p>Admin Dashboard</p>
+<button id="logout">Logout</button>
+</header>
+
+<main>
+<h3>User Management</h3>
+<p id="message">Loading...</p>
+<div id="users"></div>
+</main>
+
+<script type="module">
+import {auth,db} from "./firebase.js";
+
+import {
+ onAuthStateChanged,signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+ doc,getDoc,collection,getDocs,updateDoc
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const usersBox=document.getElementById("users");
+const message=document.getElementById("message");
+
+let adminReady=false;
+
+onAuthStateChanged(auth,async(user)=>{
+ if(!user){
+   location.href="index.html";
+   return;
+ }
+
+ try{
+   const adminRef=doc(db,"admins",user.uid);
+   const adminSnap=await getDoc(adminRef);
+
+   if(!adminSnap.exists() ||
+      adminSnap.data().role!=="admin" ||
+      adminSnap.data().active!==true){
+      message.textContent="Admin access denied.";
+      await signOut(auth);
+      return;
+   }
+
+   adminReady=true;
+   loadUsers();
+
+ }catch(error){
+   message.textContent="Error: "+error.message;
+ }
+});
+
+async function loadUsers(){
+ try{
+   const result=await getDocs(collection(db,"users"));
+   usersBox.innerHTML="";
+
+   if(result.empty){
+     message.textContent="No users found.";
+     return;
+   }
+
+   message.textContent="Total users: "+result.size;
+
+   result.forEach((item)=>{
+     const user=item.data();
+     const card=document.createElement("div");
+     card.className="card";
+
+     const name=document.createElement("h3");
+     name.textContent=user.email || "Unknown User";
+
+     const status=document.createElement("p");
+     status.textContent="Status: "+user.status;
+
+     const points=document.createElement("p");
+     points.textContent="Points: "+(user.points || 0);
+
+     card.append(name,status,points);
+
+     if(user.status==="pending"){
+       const approve=document.createElement("button");
+       approve.className="approve";
+       approve.textContent="Approve";
+
+       approve.onclick=()=>changeStatus(item.id,"approved");
+
+       const reject=document.createElement("button");
+       reject.className="reject";
+       reject.textContent="Reject";
+
+       reject.onclick=()=>changeStatus(item.id,"rejected");
+
+       card.append(approve,reject);
+     }
+
+     usersBox.append(card);
+   });
+
+ }catch(error){
+   message.textContent="Error: "+error.message;
+ }
+}
+
+async function changeStatus(uid,status){
+ if(!adminReady)return;
+
+ try{
+   await updateDoc(doc(db,"users",uid),{status:status});
+   message.textContent="User status updated!";
+   loadUsers();
+ }catch(error){
+   message.textContent="Error: "+error.message;
+ }
+}
+
+document.getElementById("logout").onclick=async()=>{
+ await signOut(auth);
+ location.href="index.html";
+};
+</script>
+</body>
+</html>
