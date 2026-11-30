@@ -2,86 +2,67 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Reward BD</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f1f5f9;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-    }
-    .container {
-      background: white;
-      width: 90%;
-      max-width: 390px;
-      padding: 28px;
-      border-radius: 18px;
-      box-shadow: 0 5px 25px #0001;
-    }
-    h1 { text-align: center; color: #087f5b; }
-    p { text-align: center; color: #64748b; }
-    input {
-      width: 100%;
-      padding: 14px;
-      margin: 9px 0;
-      border: 1px solid #cbd5e1;
-      border-radius: 9px;
-      font-size: 15px;
-    }
-    button {
-      width: 100%;
-      padding: 14px;
-      margin-top: 12px;
-      background: #087f5b;
-      color: white;
-      border: none;
-      border-radius: 9px;
-      font-size: 16px;
-      cursor: pointer;
-    }
-    .switch {
-      background: none;
-      color: #087f5b;
-    }
-    #message { font-size: 14px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REWARD BD</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#f1f5f9;
+ font-family:Arial,sans-serif;
+ display:flex;justify-content:center;
+ align-items:center;min-height:100vh;
+}
+.container{
+ background:white;width:90%;max-width:390px;
+ padding:28px;border-radius:18px;
+ box-shadow:0 5px 25px #0001;
+}
+h1{text-align:center;color:#087f5b}
+p{text-align:center;color:#64748b}
+input{
+ width:100%;padding:14px;margin:9px 0;
+ border:1px solid #cbd5e1;border-radius:9px;
+}
+button{
+ width:100%;padding:14px;margin-top:12px;
+ background:#087f5b;color:white;
+ border:0;border-radius:9px;font-size:16px;
+}
+.switch{background:white;color:#087f5b}
+#message{overflow-wrap:anywhere}
+</style>
 </head>
 <body>
-  <div class="container">
-    <h1>REWARD BD</h1>
-    <p>Watch Ads • Earn Points</p>
 
-    <h3 id="heading">Create Account</h3>
+<div class="container">
+<h1>REWARD BD</h1>
+<p>Watch Ads • Earn Points</p>
 
-    <input id="email" type="email" placeholder="Email Address">
-    <input id="password" type="password" placeholder="Password">
+<h3 id="heading">Create Account</h3>
 
-    <button id="mainBtn">Sign Up</button>
-    <button class="switch" id="switchBtn">
-      Already have an account? Login
-    </button>
+<input id="email" type="email" placeholder="Email Address">
+<input id="password" type="password" placeholder="Password">
 
-    <p id="message"></p>
-  </div>
+<button id="mainBtn">Sign Up</button>
+<button class="switch" id="switchBtn">
+Already have an account? Login
+</button>
 
+<p id="message"></p>
+</div>
 
+<script type="module">
 import { auth, db } from "./firebase.js";
 
 import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  onAuthStateChanged,
-  signOut
+ createUserWithEmailAndPassword,
+ signInWithEmailAndPassword,
+ signOut
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
 import {
-  doc, setDoc, getDoc, serverTimestamp
+ doc, setDoc, getDoc, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 let isLogin = false;
@@ -93,109 +74,76 @@ const switchBtn = document.getElementById("switchBtn");
 const message = document.getElementById("message");
 
 switchBtn.onclick = () => {
-  isLogin = !isLogin;
-  document.getElementById("heading").textContent =
-    isLogin ? "Login Account" : "Create Account";
-  mainBtn.textContent = isLogin ? "Login" : "Sign Up";
-  switchBtn.textContent = isLogin
-    ? "Create new account"
-    : "Already have an account? Login";
-  message.textContent = "";
+ isLogin = !isLogin;
+
+ document.getElementById("heading").textContent =
+ isLogin ? "Login Account" : "Create Account";
+
+ mainBtn.textContent = isLogin ? "Login" : "Sign Up";
+
+ switchBtn.textContent = isLogin
+ ? "Create new account"
+ : "Already have an account? Login";
+
+ message.textContent = "";
 };
 
 mainBtn.onclick = async () => {
-  const e = email.value.trim();
-  const p = password.value;
+ const e = email.value.trim();
+ const p = password.value;
 
-  if (!e || !p) {
-    message.textContent = "Email and password required";
-    return;
+ if (!e || !p) {
+  message.textContent = "Email and password required";
+  return;
+ }
+
+ mainBtn.disabled = true;
+ message.textContent = "Please wait...";
+
+ try {
+  if (isLogin) {
+   const result = await signInWithEmailAndPassword(auth,e,p);
+
+   const snap = await getDoc(
+    doc(db,"users",result.user.uid)
+   );
+
+   if (!snap.exists()) {
+    await signOut(auth);
+    throw new Error("User profile not found");
+   }
+
+   if (snap.data().status !== "approved") {
+    await signOut(auth);
+    throw new Error("Admin approval pending");
+   }
+
+   message.textContent = "Login successful!";
+
+  } else {
+   const result = await createUserWithEmailAndPassword(auth,e,p);
+
+   await setDoc(doc(db,"users",result.user.uid),{
+    email:e,
+    role:"user",
+    status:"pending",
+    points:0,
+    createdAt:serverTimestamp()
+   });
+
+   await signOut(auth);
+
+   message.textContent =
+   "Signup successful! Wait for admin approval.";
   }
 
-  mainBtn.disabled = true;
-  message.textContent = "Please wait...";
-
-  try {
-    if (isLogin) {
-      const result = await signInWithEmailAndPassword(auth, e, p);
-      const snap = await getDoc(doc(db, "users", result.user.uid));
-
-      if (!snap.exists()) {
-        await signOut(auth);
-        throw new Error("User profile not found");
-      }
-
-      if (snap.data().status !== "approved") {
-        await signOut(auth);
-        throw new Error("Admin approval pending");
-      }
-
-      message.textContent = "Login successful!";
-    } else {
-      const result = await createUserWithEmailAndPassword(auth, e, p);
-
-      await setDoc(doc(db, "users", result.user.uid), {
-        email: e,
-        role: "user",
-        status: "pending",
-        points: 0,
-        createdAt: serverTimestamp()
-      });
-
-      await signOut(auth);
-      message.textContent = "Signup successful! Wait for admin approval.";
-    }
-  } catch (error) {
-    message.textContent = error.message;
-  } finally {
-    mainBtn.disabled = false;
-  }
+ } catch(error) {
+  message.textContent = error.message;
+ } finally {
+  mainBtn.disabled = false;
+ }
 };
+</script>
 
-    import { auth } from "./firebase.js";
-    import {
-      createUserWithEmailAndPassword,
-      signInWithEmailAndPassword
-    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-
-    let isLogin = false;
-
-    const email = document.getElementById("email");
-    const password = document.getElementById("password");
-    const mainBtn = document.getElementById("mainBtn");
-    const switchBtn = document.getElementById("switchBtn");
-    const message = document.getElementById("message");
-
-    switchBtn.onclick = () => {
-      isLogin = !isLogin;
-      document.getElementById("heading").textContent =
-        isLogin ? "Login Account" : "Create Account";
-      mainBtn.textContent = isLogin ? "Login" : "Sign Up";
-      switchBtn.textContent = isLogin
-        ? "Create new account"
-        : "Already have an account? Login";
-      message.textContent = "";
-    };
-
-    mainBtn.onclick = async () => {
-      message.textContent = "Please wait...";
-
-      try {
-        if (isLogin) {
-          await signInWithEmailAndPassword(
-            auth, email.value.trim(), password.value
-          );
-          message.textContent = "Login successful!";
-        } else {
-          await createUserWithEmailAndPassword(
-            auth, email.value.trim(), password.value
-          );
-          message.textContent = "Account created successfully!";
-        }
-      } catch (error) {
-        message.textContent = error.message;
-      }
-    };
-  </script>
 </body>
 </html>
