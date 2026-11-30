@@ -70,7 +70,88 @@
     <p id="message"></p>
   </div>
 
-  <script type="module">
+
+import { auth, db } from "./firebase.js";
+
+import {
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+import {
+  doc, setDoc, getDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+let isLogin = false;
+
+const email = document.getElementById("email");
+const password = document.getElementById("password");
+const mainBtn = document.getElementById("mainBtn");
+const switchBtn = document.getElementById("switchBtn");
+const message = document.getElementById("message");
+
+switchBtn.onclick = () => {
+  isLogin = !isLogin;
+  document.getElementById("heading").textContent =
+    isLogin ? "Login Account" : "Create Account";
+  mainBtn.textContent = isLogin ? "Login" : "Sign Up";
+  switchBtn.textContent = isLogin
+    ? "Create new account"
+    : "Already have an account? Login";
+  message.textContent = "";
+};
+
+mainBtn.onclick = async () => {
+  const e = email.value.trim();
+  const p = password.value;
+
+  if (!e || !p) {
+    message.textContent = "Email and password required";
+    return;
+  }
+
+  mainBtn.disabled = true;
+  message.textContent = "Please wait...";
+
+  try {
+    if (isLogin) {
+      const result = await signInWithEmailAndPassword(auth, e, p);
+      const snap = await getDoc(doc(db, "users", result.user.uid));
+
+      if (!snap.exists()) {
+        await signOut(auth);
+        throw new Error("User profile not found");
+      }
+
+      if (snap.data().status !== "approved") {
+        await signOut(auth);
+        throw new Error("Admin approval pending");
+      }
+
+      message.textContent = "Login successful!";
+    } else {
+      const result = await createUserWithEmailAndPassword(auth, e, p);
+
+      await setDoc(doc(db, "users", result.user.uid), {
+        email: e,
+        role: "user",
+        status: "pending",
+        points: 0,
+        createdAt: serverTimestamp()
+      });
+
+      await signOut(auth);
+      message.textContent = "Signup successful! Wait for admin approval.";
+    }
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    mainBtn.disabled = false;
+  }
+};
+
     import { auth } from "./firebase.js";
     import {
       createUserWithEmailAndPassword,
