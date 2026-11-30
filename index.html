@@ -5,39 +5,76 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>REWARD BD</title>
+
 <style>
 *{box-sizing:border-box}
 body{
- margin:0;background:#f1f5f9;
+ margin:0;
+ background:#f1f5f9;
  font-family:Arial,sans-serif;
- display:flex;justify-content:center;
- align-items:center;min-height:100vh;
+ color:#172033;
 }
 .container{
- background:white;width:90%;max-width:390px;
- padding:28px;border-radius:18px;
+ width:92%;
+ max-width:430px;
+ margin:45px auto;
+ background:white;
+ padding:25px;
+ border-radius:16px;
  box-shadow:0 5px 25px #0001;
 }
 h1{text-align:center;color:#087f5b}
-p{text-align:center;color:#64748b}
+h2{color:#087f5b}
+p{color:#64748b}
 input{
- width:100%;padding:14px;margin:9px 0;
- border:1px solid #cbd5e1;border-radius:9px;
+ width:100%;
+ padding:14px;
+ margin:9px 0;
+ border:1px solid #cbd5e1;
+ border-radius:9px;
 }
 button{
- width:100%;padding:14px;margin-top:12px;
- background:#087f5b;color:white;
- border:0;border-radius:9px;font-size:16px;
+ width:100%;
+ padding:13px;
+ margin-top:10px;
+ background:#087f5b;
+ color:white;
+ border:0;
+ border-radius:9px;
+ font-size:16px;
+ cursor:pointer;
 }
+button:disabled{opacity:.6}
 .switch{background:white;color:#087f5b}
 #message{overflow-wrap:anywhere}
+#dashboard{display:none}
+.points{
+ background:#087f5b;
+ color:white;
+ padding:22px;
+ border-radius:12px;
+ text-align:center;
+ margin:18px 0;
+}
+.points h1{color:white;font-size:38px;margin:10px}
+.info{
+ background:#f1f5f9;
+ padding:14px;
+ border-radius:10px;
+ margin:10px 0;
+ overflow-wrap:anywhere;
+}
+.logout{background:#dc2626}
 </style>
 </head>
+
 <body>
 
-<div class="container">
+<!-- LOGIN / SIGNUP -->
+<div class="container" id="authPanel">
+
 <h1>REWARD BD</h1>
-<p>Watch Ads • Earn Points</p>
+<p style="text-align:center">Welcome to REWARD BD</p>
 
 <h3 id="heading">Create Account</h3>
 
@@ -45,6 +82,7 @@ button{
 <input id="password" type="password" placeholder="Password">
 
 <button id="mainBtn">Sign Up</button>
+
 <button class="switch" id="switchBtn">
 Already have an account? Login
 </button>
@@ -52,7 +90,41 @@ Already have an account? Login
 <p id="message"></p>
 </div>
 
+<!-- USER DASHBOARD -->
+<div class="container" id="dashboard">
+
+<h1>REWARD BD</h1>
+<h2>User Dashboard</h2>
+
+<p>Welcome to your account!</p>
+
+<div class="points">
+<p style="color:white">Your Total Points</p>
+<h1 id="points">0</h1>
+<p style="color:white">Available Points</p>
+</div>
+
+<div class="info">
+<strong>Email:</strong>
+<p id="userEmail"></p>
+</div>
+
+<div class="info">
+<strong>Account Status:</strong>
+<p id="userStatus">Approved</p>
+</div>
+
+<div class="info">
+<strong>Account Type:</strong>
+<p>User Account</p>
+</div>
+
+<button class="logout" id="logoutBtn">Logout</button>
+
+</div>
+
 <script type="module">
+
 import { auth, db } from "./firebase.js";
 
 import {
@@ -62,10 +134,16 @@ import {
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
 import {
- doc, setDoc, getDoc, serverTimestamp
+ doc,
+ setDoc,
+ getDoc,
+ serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
 let isLogin = false;
+
+const authPanel = document.getElementById("authPanel");
+const dashboard = document.getElementById("dashboard");
 
 const email = document.getElementById("email");
 const password = document.getElementById("password");
@@ -73,7 +151,22 @@ const mainBtn = document.getElementById("mainBtn");
 const switchBtn = document.getElementById("switchBtn");
 const message = document.getElementById("message");
 
+function showDashboard(userData, user) {
+ authPanel.style.display = "none";
+ dashboard.style.display = "block";
+
+ document.getElementById("userEmail").textContent =
+ userData.email || user.email || "Not available";
+
+ document.getElementById("points").textContent =
+ userData.points ?? 0;
+
+ document.getElementById("userStatus").textContent =
+ userData.status || "approved";
+}
+
 switchBtn.onclick = () => {
+
  isLogin = !isLogin;
 
  document.getElementById("heading").textContent =
@@ -89,6 +182,7 @@ switchBtn.onclick = () => {
 };
 
 mainBtn.onclick = async () => {
+
  const e = email.value.trim();
  const p = password.value;
 
@@ -101,8 +195,12 @@ mainBtn.onclick = async () => {
  message.textContent = "Please wait...";
 
  try {
+
   if (isLogin) {
-   const result = await signInWithEmailAndPassword(auth,e,p);
+
+   const result = await signInWithEmailAndPassword(
+    auth,e,p
+   );
 
    const snap = await getDoc(
     doc(db,"users",result.user.uid)
@@ -113,15 +211,20 @@ mainBtn.onclick = async () => {
     throw new Error("User profile not found");
    }
 
-   if (snap.data().status !== "approved") {
+   const userData = snap.data();
+
+   if (userData.status !== "approved") {
     await signOut(auth);
     throw new Error("Admin approval pending");
    }
 
-   message.textContent = "Login successful!";
+   showDashboard(userData,result.user);
 
   } else {
-   const result = await createUserWithEmailAndPassword(auth,e,p);
+
+   const result = await createUserWithEmailAndPassword(
+    auth,e,p
+   );
 
    await setDoc(doc(db,"users",result.user.uid),{
     email:e,
@@ -135,14 +238,34 @@ mainBtn.onclick = async () => {
 
    message.textContent =
    "Signup successful! Wait for admin approval.";
+
   }
 
  } catch(error) {
+
   message.textContent = error.message;
+
  } finally {
+
   mainBtn.disabled = false;
+
  }
+
 };
+
+document.getElementById("logoutBtn").onclick = async () => {
+
+ await signOut(auth);
+
+ dashboard.style.display = "none";
+ authPanel.style.display = "block";
+
+ email.value = "";
+ password.value = "";
+ message.textContent = "You have logged out.";
+
+};
+
 </script>
 
 </body>
