@@ -2,274 +2,591 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>REWARD BD - Admin Dashboard</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f1f5f9;
-      color: #172033;
-    }
-    header {
-      background: #172554;
-      color: white;
-      padding: 18px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
-    header h2 { margin: 0; font-size: 20px; }
-    main { max-width: 950px; margin: 25px auto; padding: 15px; }
-    .panel {
-      background: white;
-      padding: 22px;
-      border-radius: 12px;
-      box-shadow: 0 3px 12px #0001;
-      margin-bottom: 18px;
-    }
-    input {
-      width: 100%;
-      padding: 13px;
-      margin: 8px 0;
-      border: 1px solid #cbd5e1;
-      border-radius: 7px;
-      font-size: 16px;
-    }
-    button {
-      border: 0;
-      padding: 10px 15px;
-      border-radius: 7px;
-      cursor: pointer;
-      font-size: 14px;
-      margin: 4px;
-    }
-    .primary { background: #2563eb; color: white; }
-    .approve { background: #16a34a; color: white; }
-    .reject { background: #dc2626; color: white; }
-    .logout { background: #ef4444; color: white; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 5px; }
-    .user {
-      border: 1px solid #e2e8f0;
-      border-radius: 9px;
-      padding: 15px;
-      margin-top: 12px;
-    }
-    .muted { color: #64748b; font-size: 14px; }
-    #message { margin-top: 12px; color: #b91c1c; }
-    #dashboard { display: none; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>REWARD BD - Admin Dashboard</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  background:#f1f5f9;
+  color:#172033;
+}
+header{
+  background:#172554;
+  color:white;
+  padding:18px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+header h2{margin:0;font-size:20px}
+main{max-width:950px;margin:25px auto;padding:15px}
+.panel{
+  background:white;
+  padding:22px;
+  border-radius:12px;
+  box-shadow:0 3px 12px #0001;
+  margin-bottom:18px;
+}
+input,textarea{
+  width:100%;
+  padding:13px;
+  margin:8px 0;
+  border:1px solid #cbd5e1;
+  border-radius:7px;
+  font-size:16px;
+  font-family:Arial,sans-serif;
+}
+textarea{min-height:85px;resize:vertical}
+button{
+  border:0;
+  padding:10px 15px;
+  border-radius:7px;
+  cursor:pointer;
+  font-size:14px;
+  margin:4px;
+}
+.primary{background:#2563eb;color:white}
+.approve{background:#16a34a;color:white}
+.reject{background:#dc2626;color:white}
+.edit{background:#7c3aed;color:white}
+.logout{background:#ef4444;color:white}
+.tabs{display:flex;flex-wrap:wrap;gap:5px}
+.user{
+  border:1px solid #e2e8f0;
+  border-radius:9px;
+  padding:15px;
+  margin-top:12px;
+}
+.muted{color:#64748b;font-size:14px}
+#message,#taskMessage{color:#b91c1c}
+#dashboard{display:none}
+.task-points{
+  color:#087f5b;
+  font-weight:bold;
+}
+.active-label{color:#16a34a}
+.inactive-label{color:#dc2626}
+</style>
 </head>
+
 <body>
 
 <header>
   <h2>REWARD BD Admin</h2>
-  <button class="logout" id="logoutBtn" style="display:none">Logout</button>
+  <button class="logout" id="logoutBtn" style="display:none">
+    Logout
+  </button>
 </header>
 
 <main>
-  <section class="panel" id="loginPanel">
-    <h2>Admin Login</h2>
-    <input id="email" type="email" placeholder="Admin Email">
-    <input id="password" type="password" placeholder="Password">
-    <button class="primary" id="loginBtn">Login</button>
-    <p class="muted">Admin account দিয়ে লগইন করো।</p>
-    <p id="message"></p>
-  </section>
 
-  <section id="dashboard">
-    <div class="panel">
-      <h2>Admin Dashboard</h2>
-      <p id="welcome"></p>
-      <div class="tabs">
-        <button class="primary" data-filter="all">সব User</button>
-        <button class="primary" data-filter="pending">Pending</button>
-        <button class="primary" data-filter="approved">Approved</button>
-        <button class="primary" data-filter="rejected">Rejected</button>
-      </div>
-      <p id="count" class="muted"></p>
+<!-- ADMIN LOGIN -->
+<section class="panel" id="loginPanel">
+  <h2>Admin Login</h2>
+
+  <input id="email" type="email" placeholder="Admin Email">
+  <input id="password" type="password" placeholder="Password">
+
+  <button class="primary" id="loginBtn">Login</button>
+
+  <p class="muted">Admin account দিয়ে লগইন করো।</p>
+  <p id="message"></p>
+</section>
+
+<!-- ADMIN DASHBOARD -->
+<section id="dashboard">
+
+  <div class="panel">
+    <h2>Admin Dashboard</h2>
+    <p id="welcome"></p>
+
+    <div class="tabs">
+      <button class="primary" data-filter="all">সব User</button>
+      <button class="primary" data-filter="pending">Pending</button>
+      <button class="primary" data-filter="approved">Approved</button>
+      <button class="primary" data-filter="rejected">Rejected</button>
     </div>
 
-    <div class="panel">
-      <h3>User List</h3>
-      <div id="userList">লোড হচ্ছে...</div>
-    </div>
-  </section>
+    <p id="count" class="muted"></p>
+  </div>
+
+  <!-- CREATE TASK -->
+  <div class="panel">
+    <h2>Create New Task</h2>
+
+    <input id="taskTitle" placeholder="Task Name">
+
+    <textarea id="taskDescription"
+      placeholder="Task Description"></textarea>
+
+    <input
+      id="taskPoints"
+      type="number"
+      min="1"
+      step="1"
+      placeholder="Reward Points">
+
+    <button class="primary" id="createTaskBtn">
+      + Create Task
+    </button>
+
+    <button id="cancelEditBtn" style="display:none">
+      Cancel Edit
+    </button>
+
+    <p id="taskMessage"></p>
+  </div>
+
+  <!-- ALL TASKS -->
+  <div class="panel">
+    <h2>All Tasks</h2>
+    <div id="taskList">Tasks লোড হচ্ছে...</div>
+  </div>
+
+  <!-- USER MANAGEMENT -->
+  <div class="panel">
+    <h2>User Management</h2>
+    <div id="userList">লোড হচ্ছে...</div>
+  </div>
+
+</section>
 </main>
 
 <script type="module">
-  import { auth, db } from "./firebase.js";
 
-  import {
-    onAuthStateChanged,
-    signInWithEmailAndPassword,
-    signOut
-  } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import { auth, db } from "./firebase.js";
 
-  import {
-    collection,
-    getDocs,
-    doc,
-    getDoc,
-    updateDoc
-  } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
-  const loginPanel = document.getElementById("loginPanel");
-  const dashboard = document.getElementById("dashboard");
-  const message = document.getElementById("message");
-  const userList = document.getElementById("userList");
-  const count = document.getElementById("count");
-  const logoutBtn = document.getElementById("logoutBtn");
+import {
+  collection,
+  getDocs,
+  doc,
+  getDoc,
+  updateDoc,
+  addDoc,
+  deleteDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-  let allUsers = [];
-  let currentFilter = "all";
+const loginPanel = document.getElementById("loginPanel");
+const dashboard = document.getElementById("dashboard");
+const message = document.getElementById("message");
+const userList = document.getElementById("userList");
+const count = document.getElementById("count");
+const logoutBtn = document.getElementById("logoutBtn");
 
-  document.getElementById("loginBtn").addEventListener("click", async () => {
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
+const taskTitle = document.getElementById("taskTitle");
+const taskDescription = document.getElementById("taskDescription");
+const taskPoints = document.getElementById("taskPoints");
+const taskMessage = document.getElementById("taskMessage");
+const taskList = document.getElementById("taskList");
+const createTaskBtn = document.getElementById("createTaskBtn");
+const cancelEditBtn = document.getElementById("cancelEditBtn");
 
-    if (!email || !password) {
-      message.textContent = "Email ও Password দাও।";
-      return;
-    }
+let allUsers = [];
+let currentFilter = "all";
+let editingTaskId = null;
+let taskBusy = false;
 
-    try {
-      message.textContent = "Login হচ্ছে...";
-      await signInWithEmailAndPassword(auth, email, password);
-    } catch (error) {
-      message.textContent = "Login হয়নি: " + error.message;
-    }
-  });
+/* ADMIN LOGIN */
 
-  onAuthStateChanged(auth, async (user) => {
-    if (!user) {
-      loginPanel.style.display = "block";
-      dashboard.style.display = "none";
-      logoutBtn.style.display = "none";
-      return;
-    }
+document.getElementById("loginBtn").addEventListener("click", async () => {
 
-    try {
-      const adminRef = doc(db, "admins", user.uid);
-      const adminSnap = await getDoc(adminRef);
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
 
-      if (!adminSnap.exists() ||
-          adminSnap.data().role !== "admin" ||
-          adminSnap.data().active !== true) {
-        message.textContent = "এই Account-এর Admin অনুমতি নেই।";
-        await signOut(auth);
-        return;
-      }
-
-      loginPanel.style.display = "none";
-      dashboard.style.display = "block";
-      logoutBtn.style.display = "inline-block";
-      document.getElementById("welcome").textContent =
-        "স্বাগতম, " + (user.email || "Admin");
-
-      await loadUsers();
-
-    } catch (error) {
-      message.textContent = "সমস্যা: " + error.message;
-    }
-  });
-
-  async function loadUsers() {
-    userList.textContent = "User লোড হচ্ছে...";
-
-    try {
-      const snapshot = await getDocs(collection(db, "users"));
-      allUsers = snapshot.docs.map(item => ({
-        id: item.id,
-        ...item.data()
-      }));
-      showUsers(currentFilter);
-    } catch (error) {
-      userList.textContent = "User লোড হয়নি: " + error.message;
-    }
+  if (!email || !password) {
+    message.textContent = "Email ও Password দাও।";
+    return;
   }
 
-  function showUsers(filter) {
-    currentFilter = filter;
-    userList.replaceChildren();
+  try {
+    message.textContent = "Login হচ্ছে...";
 
-    const filtered = filter === "all"
-      ? allUsers
-      : allUsers.filter(user => user.status === filter);
+    await signInWithEmailAndPassword(auth, email, password);
 
-    count.textContent = "মোট User: " + filtered.length;
+  } catch (error) {
+    message.textContent = "Login হয়নি: " + error.message;
+  }
+});
 
-    if (filtered.length === 0) {
-      userList.textContent = "এই তালিকায় কোনো User নেই।";
+/* ADMIN CHECK */
+
+onAuthStateChanged(auth, async (user) => {
+
+  if (!user) {
+    loginPanel.style.display = "block";
+    dashboard.style.display = "none";
+    logoutBtn.style.display = "none";
+    return;
+  }
+
+  try {
+
+    const adminRef = doc(db, "admins", user.uid);
+    const adminSnap = await getDoc(adminRef);
+
+    if (
+      !adminSnap.exists() ||
+      adminSnap.data().role !== "admin" ||
+      adminSnap.data().active !== true
+    ) {
+      message.textContent = "এই Account-এর Admin অনুমতি নেই।";
+      await signOut(auth);
       return;
     }
 
-    filtered.forEach(user => {
+    loginPanel.style.display = "none";
+    dashboard.style.display = "block";
+    logoutBtn.style.display = "inline-block";
+
+    document.getElementById("welcome").textContent =
+      "স্বাগতম, " + (user.email || "Admin");
+
+    await loadUsers();
+    await loadTasks();
+
+  } catch (error) {
+    message.textContent = "সমস্যা: " + error.message;
+  }
+});
+
+/* USER LIST */
+
+async function loadUsers() {
+
+  userList.textContent = "User লোড হচ্ছে...";
+
+  try {
+
+    const snapshot = await getDocs(collection(db, "users"));
+
+    allUsers = snapshot.docs.map(item => ({
+      id: item.id,
+      ...item.data()
+    }));
+
+    showUsers(currentFilter);
+
+  } catch (error) {
+    userList.textContent = "User লোড হয়নি: " + error.message;
+  }
+}
+
+function showUsers(filter) {
+
+  currentFilter = filter;
+  userList.replaceChildren();
+
+  const filtered = filter === "all"
+    ? allUsers
+    : allUsers.filter(user => user.status === filter);
+
+  count.textContent = "মোট User: " + filtered.length;
+
+  if (filtered.length === 0) {
+    userList.textContent = "কোনো User নেই।";
+    return;
+  }
+
+  filtered.forEach(user => {
+
+    const card = document.createElement("div");
+    card.className = "user";
+
+    const name = document.createElement("h3");
+    name.textContent = user.name || "নাম দেওয়া হয়নি";
+
+    const email = document.createElement("p");
+    email.textContent = "Email: " + (user.email || "নেই");
+
+    const status = document.createElement("p");
+    status.textContent = "Status: " + (user.status || "unknown");
+
+    const points = document.createElement("p");
+    points.textContent = "Points: " + (user.points ?? 0);
+
+    card.append(name, email, status, points);
+
+    if (user.status !== "approved") {
+
+      const approveBtn = document.createElement("button");
+      approveBtn.className = "approve";
+      approveBtn.textContent = "Approve";
+
+      approveBtn.onclick = () =>
+        changeStatus(user.id, "approved");
+
+      card.appendChild(approveBtn);
+    }
+
+    if (user.status !== "rejected") {
+
+      const rejectBtn = document.createElement("button");
+      rejectBtn.className = "reject";
+      rejectBtn.textContent = "Reject";
+
+      rejectBtn.onclick = () =>
+        changeStatus(user.id, "rejected");
+
+      card.appendChild(rejectBtn);
+    }
+
+    userList.appendChild(card);
+  });
+}
+
+/* CHANGE USER STATUS */
+
+async function changeStatus(uid, status) {
+
+  if (!confirm("User-এর Status " + status + " করতে চাও?")) return;
+
+  try {
+
+    await updateDoc(doc(db, "users", uid), {
+      status: status
+    });
+
+    alert("Status পরিবর্তন হয়েছে।");
+    await loadUsers();
+
+  } catch (error) {
+    alert("পরিবর্তন হয়নি: " + error.message);
+  }
+}
+
+/* CREATE OR EDIT TASK */
+
+createTaskBtn.onclick = async () => {
+
+  if (taskBusy) return;
+
+  const title = taskTitle.value.trim();
+  const description = taskDescription.value.trim();
+  const points = Number(taskPoints.value);
+
+  if (!title || !description) {
+    taskMessage.textContent = "Task Name ও Description দাও।";
+    return;
+  }
+
+  if (!Number.isSafeInteger(points) || points <= 0) {
+    taskMessage.textContent = "সঠিক পূর্ণসংখ্যার Points দাও।";
+    return;
+  }
+
+  taskBusy = true;
+  createTaskBtn.disabled = true;
+
+  try {
+
+    if (editingTaskId) {
+
+      await updateDoc(doc(db, "tasks", editingTaskId), {
+        title,
+        description,
+        points
+      });
+
+      taskMessage.textContent = "Task Update হয়েছে!";
+
+    } else {
+
+      await addDoc(collection(db, "tasks"), {
+        title,
+        description,
+        points,
+        active: true,
+        createdAt: serverTimestamp()
+      });
+
+      taskMessage.textContent = "নতুন Task তৈরি হয়েছে!";
+    }
+
+    resetTaskForm();
+    await loadTasks();
+
+  } catch (error) {
+
+    taskMessage.textContent = "সমস্যা: " + error.message;
+
+  } finally {
+
+    taskBusy = false;
+    createTaskBtn.disabled = false;
+  }
+};
+
+/* RESET TASK FORM */
+
+function resetTaskForm() {
+
+  editingTaskId = null;
+
+  taskTitle.value = "";
+  taskDescription.value = "";
+  taskPoints.value = "";
+
+  createTaskBtn.textContent = "+ Create Task";
+  cancelEditBtn.style.display = "none";
+}
+
+/* CANCEL EDIT */
+
+cancelEditBtn.onclick = () => {
+  resetTaskForm();
+  taskMessage.textContent = "";
+};
+
+/* LOAD TASKS */
+
+async function loadTasks() {
+
+  taskList.textContent = "Tasks লোড হচ্ছে...";
+
+  try {
+
+    const snapshot = await getDocs(collection(db, "tasks"));
+
+    taskList.replaceChildren();
+
+    if (snapshot.empty) {
+      taskList.textContent = "এখনো কোনো Task তৈরি হয়নি।";
+      return;
+    }
+
+    snapshot.forEach(item => {
+
+      const task = item.data();
+
       const card = document.createElement("div");
       card.className = "user";
 
-      const name = document.createElement("h3");
-      name.textContent = user.name || "নাম দেওয়া হয়নি";
+      const title = document.createElement("h3");
+      title.textContent = task.title || "Untitled Task";
 
-      const email = document.createElement("p");
-      email.textContent = "Email: " + (user.email || "নেই");
-
-      const status = document.createElement("p");
-      status.textContent = "Status: " + (user.status || "unknown");
+      const description = document.createElement("p");
+      description.textContent = task.description || "";
 
       const points = document.createElement("p");
-      points.textContent = "Points: " + (user.points ?? 0);
+      points.className = "task-points";
+      points.textContent = "Reward: " + (task.points ?? 0) + " Demo Points";
 
-      card.append(name, email, status, points);
+      const status = document.createElement("p");
+      status.className = task.active ? "active-label" : "inactive-label";
+      status.textContent = task.active ? "Active" : "Inactive";
 
-      if (user.status !== "approved") {
-        const approveBtn = document.createElement("button");
-        approveBtn.className = "approve";
-        approveBtn.textContent = "Approve";
-        approveBtn.addEventListener("click", () =>
-          changeStatus(user.id, "approved")
-        );
-        card.appendChild(approveBtn);
-      }
+      /* EDIT BUTTON */
 
-      if (user.status !== "rejected") {
-        const rejectBtn = document.createElement("button");
-        rejectBtn.className = "reject";
-        rejectBtn.textContent = "Reject";
-        rejectBtn.addEventListener("click", () =>
-          changeStatus(user.id, "rejected")
-        );
-        card.appendChild(rejectBtn);
-      }
+      const editBtn = document.createElement("button");
+      editBtn.className = "edit";
+      editBtn.textContent = "Edit";
 
-      userList.appendChild(card);
+      editBtn.onclick = () => {
+
+        editingTaskId = item.id;
+
+        taskTitle.value = task.title || "";
+        taskDescription.value = task.description || "";
+        taskPoints.value = task.points || "";
+
+        createTaskBtn.textContent = "Update Task";
+        cancelEditBtn.style.display = "inline-block";
+
+        taskMessage.textContent = "Task Edit হচ্ছে।";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+
+      /* ACTIVE / INACTIVE */
+
+      const toggleBtn = document.createElement("button");
+      toggleBtn.className = "primary";
+      toggleBtn.textContent = task.active ? "Deactivate" : "Activate";
+
+      toggleBtn.onclick = async () => {
+
+        try {
+
+          await updateDoc(doc(db, "tasks", item.id), {
+            active: !task.active
+          });
+
+          await loadTasks();
+
+        } catch (error) {
+          alert("সমস্যা: " + error.message);
+        }
+      };
+
+      /* DELETE BUTTON */
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.className = "reject";
+      deleteBtn.textContent = "Delete";
+
+      deleteBtn.onclick = async () => {
+
+        if (!confirm("এই Task Delete করতে চাও?")) return;
+
+        try {
+
+          await deleteDoc(doc(db, "tasks", item.id));
+
+          if (editingTaskId === item.id) {
+            resetTaskForm();
+          }
+
+          alert("Task Delete হয়েছে।");
+          await loadTasks();
+
+        } catch (error) {
+          alert("Delete হয়নি: " + error.message);
+        }
+      };
+
+      card.append(
+        title,
+        description,
+        points,
+        status,
+        editBtn,
+        toggleBtn,
+        deleteBtn
+      );
+
+      taskList.appendChild(card);
     });
+
+  } catch (error) {
+    taskList.textContent = "Task লোড হয়নি: " + error.message;
   }
+}
 
-  async function changeStatus(uid, status) {
-    if (!confirm("User-এর Status " + status + " করতে চাও?")) return;
+/* FILTER BUTTONS */
 
-    try {
-      await updateDoc(doc(db, "users", uid), { status });
-      alert("Status পরিবর্তন হয়েছে।");
-      await loadUsers();
-    } catch (error) {
-      alert("পরিবর্তন হয়নি: " + error.message);
-    }
-  }
+document.querySelectorAll("[data-filter]").forEach(button => {
 
-  document.querySelectorAll("[data-filter]").forEach(button => {
-    button.addEventListener("click", () => {
-      showUsers(button.dataset.filter);
-    });
-  });
+  button.onclick = () => {
+    showUsers(button.dataset.filter);
+  };
+});
 
-  logoutBtn.addEventListener("click", async () => {
-    await signOut(auth);
-  });
+/* LOGOUT */
+
+logoutBtn.onclick = async () => {
+  await signOut(auth);
+};
+
 </script>
 
 </body>
