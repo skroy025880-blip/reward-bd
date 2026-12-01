@@ -8,12 +8,14 @@
 
 <style>
 *{box-sizing:border-box}
+
 body{
  margin:0;
  background:#f1f5f9;
  font-family:Arial,sans-serif;
  color:#172033;
 }
+
 .container{
  width:92%;
  max-width:430px;
@@ -23,16 +25,25 @@ body{
  border-radius:16px;
  box-shadow:0 5px 25px #0001;
 }
+
 h1{text-align:center;color:#087f5b}
 h2{color:#087f5b}
 p{color:#64748b}
-input{
+
+input,textarea{
  width:100%;
  padding:14px;
  margin:9px 0;
  border:1px solid #cbd5e1;
  border-radius:9px;
+ font-family:Arial,sans-serif;
 }
+
+textarea{
+ min-height:85px;
+ resize:vertical;
+}
+
 button{
  width:100%;
  padding:13px;
@@ -44,10 +55,12 @@ button{
  font-size:16px;
  cursor:pointer;
 }
-button:disabled{opacity:.6}
+
+button:disabled{opacity:.6;cursor:not-allowed}
 .switch{background:white;color:#087f5b}
 #message{overflow-wrap:anywhere}
 #dashboard{display:none}
+
 .points{
  background:#087f5b;
  color:white;
@@ -56,7 +69,13 @@ button:disabled{opacity:.6}
  text-align:center;
  margin:18px 0;
 }
-.points h1{color:white;font-size:38px;margin:10px}
+
+.points h1{
+ color:white;
+ font-size:38px;
+ margin:10px;
+}
+
 .info{
  background:#f1f5f9;
  padding:14px;
@@ -64,6 +83,7 @@ button:disabled{opacity:.6}
  margin:10px 0;
  overflow-wrap:anywhere;
 }
+
 .task{
  background:#f8fafc;
  border:1px solid #dbe4ec;
@@ -71,19 +91,40 @@ button:disabled{opacity:.6}
  border-radius:12px;
  margin:12px 0;
 }
+
 .task h3{color:#087f5b;margin:0 0 10px}
 .task p{overflow-wrap:anywhere}
+
 .task-points{
  color:#087f5b;
  font-weight:bold;
 }
+
+.submission{
+ background:white;
+ border:1px solid #dbe4ec;
+ border-radius:10px;
+ padding:12px;
+ margin:10px 0;
+}
+
+.status{
+ font-weight:bold;
+ color:#b45309;
+}
+
+.approved{color:#087f5b}
+.rejected{color:#dc2626}
+
 .logout{background:#dc2626}
+
 </style>
 </head>
 
 <body>
 
 <!-- LOGIN / SIGNUP -->
+
 <div class="container" id="authPanel">
 
 <h1>REWARD BD</h1>
@@ -101,9 +142,12 @@ Already have an account? Login
 </button>
 
 <p id="message"></p>
+
 </div>
 
+
 <!-- USER DASHBOARD -->
+
 <div class="container" id="dashboard">
 
 <h1>REWARD BD</h1>
@@ -132,16 +176,34 @@ Already have an account? Login
 <p>User Account</p>
 </div>
 
-<!-- TASK SECTION -->
+
+<!-- AVAILABLE TASKS -->
+
 <div class="info">
+
 <h2>Available Tasks</h2>
 <p>Admin-এর তৈরি করা Active Task এখানে দেখা যাবে।</p>
+
 <div id="taskList">Tasks লোড হচ্ছে...</div>
+
+</div>
+
+
+<!-- MY SUBMISSIONS -->
+
+<div class="info">
+
+<h2>My Submissions</h2>
+<p>তোমার জমা দেওয়া Task-এর অবস্থা এখানে দেখতে পারবে।</p>
+
+<div id="submissionList">Loading...</div>
+
 </div>
 
 <button class="logout" id="logoutBtn">Logout</button>
 
 </div>
+
 
 <script type="module">
 
@@ -159,22 +221,36 @@ import {
  getDoc,
  collection,
  getDocs,
+ addDoc,
+ query,
+ where,
  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
+
 let isLogin = false;
+let currentUser = null;
 
 const authPanel = document.getElementById("authPanel");
 const dashboard = document.getElementById("dashboard");
 
 const email = document.getElementById("email");
 const password = document.getElementById("password");
+
 const mainBtn = document.getElementById("mainBtn");
 const switchBtn = document.getElementById("switchBtn");
 const message = document.getElementById("message");
-const taskList = document.getElementById("taskList");
 
-function showDashboard(userData, user) {
+const taskList = document.getElementById("taskList");
+const submissionList = document.getElementById("submissionList");
+
+
+// SHOW DASHBOARD
+
+async function showDashboard(userData,user){
+
+ currentUser = user;
+
  authPanel.style.display = "none";
  dashboard.style.display = "block";
 
@@ -187,29 +263,52 @@ function showDashboard(userData, user) {
  document.getElementById("userStatus").textContent =
  userData.status || "approved";
 
- loadTasks();
+ await loadTasks();
+ await loadSubmissions();
+
 }
 
+
 // LOAD ACTIVE TASKS
-async function loadTasks() {
+
+async function loadTasks(){
 
  taskList.textContent = "Tasks লোড হচ্ছে...";
 
- try {
+ try{
 
   const snapshot = await getDocs(
-   collection(db, "tasks")
+   collection(db,"tasks")
   );
+
+  const submissions = await getDocs(
+   query(
+    collection(db,"taskSubmissions"),
+    where("userId","==",currentUser.uid)
+   )
+  );
+
+  const submittedTasks = new Map();
+
+  submissions.forEach((submissionDoc)=>{
+
+   const data = submissionDoc.data();
+
+   if(data.status !== "rejected"){
+    submittedTasks.set(data.taskId,data.status);
+   }
+
+  });
 
   taskList.replaceChildren();
 
   let count = 0;
 
-  snapshot.forEach((taskDoc) => {
+  snapshot.forEach((taskDoc)=>{
 
    const task = taskDoc.data();
 
-   if (task.active !== true) return;
+   if(task.active !== true) return;
 
    count++;
 
@@ -225,21 +324,89 @@ async function loadTasks() {
 
    const pointsText = document.createElement("p");
    pointsText.className = "task-points";
+
    pointsText.textContent =
     "Reward: " + (task.points ?? 0) + " Demo Points";
 
-   card.append(title, description, pointsText);
+   card.append(title,description,pointsText);
+
+   const previousStatus = submittedTasks.get(taskDoc.id);
+
+   if(previousStatus){
+
+    const statusText = document.createElement("p");
+    statusText.className = "status";
+    statusText.textContent =
+     previousStatus === "approved"
+     ? "Already Approved"
+     : "Pending Review";
+
+    card.appendChild(statusText);
+
+   }else{
+
+    const note = document.createElement("textarea");
+    note.placeholder = "Task সম্পর্কে বিবরণ লিখো";
+
+    const submitBtn = document.createElement("button");
+    submitBtn.textContent = "Submit Task";
+
+    submitBtn.onclick = async ()=>{
+
+     if(!currentUser){
+      alert("Please login again");
+      return;
+     }
+
+     submitBtn.disabled = true;
+     submitBtn.textContent = "Submitting...";
+
+     try{
+
+      await addDoc(
+       collection(db,"taskSubmissions"),
+       {
+        userId:currentUser.uid,
+        taskId:taskDoc.id,
+        status:"pending",
+        note:note.value.trim(),
+        submittedAt:serverTimestamp()
+       }
+      );
+
+      alert("Task submitted successfully!");
+
+      await loadTasks();
+      await loadSubmissions();
+
+     }catch(error){
+
+      alert("Submit failed: "+error.message);
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Submit Task";
+
+     }
+
+    };
+
+    card.append(note,submitBtn);
+
+   }
+
    taskList.appendChild(card);
 
   });
 
-  if (count === 0) {
-   taskList.textContent = "এখনো কোনো Active Task নেই।";
+  if(count===0){
+   taskList.textContent =
+    "এখনো কোনো Active Task নেই।";
   }
 
- } catch(error) {
+ }catch(error){
 
   console.error(error);
+
   taskList.textContent =
    "Tasks লোড করা যায়নি। Firebase Rules পরীক্ষা করো।";
 
@@ -247,28 +414,119 @@ async function loadTasks() {
 
 }
 
-switchBtn.onclick = () => {
+
+// LOAD MY SUBMISSIONS
+
+async function loadSubmissions(){
+
+ submissionList.textContent = "Loading...";
+
+ try{
+
+  const snapshot = await getDocs(
+   query(
+    collection(db,"taskSubmissions"),
+    where("userId","==",currentUser.uid)
+   )
+  );
+
+  submissionList.replaceChildren();
+
+  if(snapshot.empty){
+   submissionList.textContent =
+    "এখনো কোনো Task Submit করা হয়নি।";
+   return;
+  }
+
+  for(const submissionDoc of snapshot.docs){
+
+   const data = submissionDoc.data();
+
+   const card = document.createElement("div");
+   card.className = "submission";
+
+   const taskName = document.createElement("strong");
+
+   let taskTitle = "Task";
+
+   try{
+    const taskSnap = await getDoc(
+     doc(db,"tasks",data.taskId)
+    );
+
+    if(taskSnap.exists()){
+     taskTitle = taskSnap.data().title || "Task";
+    }
+
+   }catch(error){
+    console.error(error);
+   }
+
+   taskName.textContent = taskTitle;
+
+   const status = document.createElement("p");
+   status.className = "status";
+
+   if(data.status==="approved"){
+    status.textContent = "Approved";
+    status.className = "status approved";
+   }else if(data.status==="rejected"){
+    status.textContent = "Rejected";
+    status.className = "status rejected";
+   }else{
+    status.textContent = "Pending Review";
+   }
+
+   const note = document.createElement("p");
+   note.textContent = "Your note: "+(data.note || "No note");
+
+   card.append(taskName,status,note);
+   submissionList.appendChild(card);
+
+  }
+
+ }catch(error){
+
+  console.error(error);
+
+  submissionList.textContent =
+   "Submission লোড করা যায়নি।";
+
+ }
+
+}
+
+
+// LOGIN / SIGNUP SWITCH
+
+switchBtn.onclick = ()=>{
 
  isLogin = !isLogin;
 
  document.getElementById("heading").textContent =
- isLogin ? "Login Account" : "Create Account";
+  isLogin ? "Login Account" : "Create Account";
 
- mainBtn.textContent = isLogin ? "Login" : "Sign Up";
+ mainBtn.textContent =
+  isLogin ? "Login" : "Sign Up";
 
- switchBtn.textContent = isLogin
- ? "Create new account"
- : "Already have an account? Login";
+ switchBtn.textContent =
+  isLogin
+  ? "Create new account"
+  : "Already have an account? Login";
 
  message.textContent = "";
+
 };
 
-mainBtn.onclick = async () => {
+
+// LOGIN / SIGNUP
+
+mainBtn.onclick = async ()=>{
 
  const e = email.value.trim();
  const p = password.value;
 
- if (!e || !p) {
+ if(!e || !p){
   message.textContent = "Email and password required";
   return;
  }
@@ -276,9 +534,9 @@ mainBtn.onclick = async () => {
  mainBtn.disabled = true;
  message.textContent = "Please wait...";
 
- try {
+ try{
 
-  if (isLogin) {
+  if(isLogin){
 
    const result = await signInWithEmailAndPassword(
     auth,e,p
@@ -288,46 +546,49 @@ mainBtn.onclick = async () => {
     doc(db,"users",result.user.uid)
    );
 
-   if (!snap.exists()) {
+   if(!snap.exists()){
     await signOut(auth);
     throw new Error("User profile not found");
    }
 
    const userData = snap.data();
 
-   if (userData.status !== "approved") {
+   if(userData.status!=="approved"){
     await signOut(auth);
     throw new Error("Admin approval pending");
    }
 
-   showDashboard(userData,result.user);
+   await showDashboard(userData,result.user);
 
-  } else {
+  }else{
 
    const result = await createUserWithEmailAndPassword(
     auth,e,p
    );
 
-   await setDoc(doc(db,"users",result.user.uid),{
-    email:e,
-    role:"user",
-    status:"pending",
-    points:0,
-    createdAt:serverTimestamp()
-   });
+   await setDoc(
+    doc(db,"users",result.user.uid),
+    {
+     email:e,
+     role:"user",
+     status:"pending",
+     points:0,
+     createdAt:serverTimestamp()
+    }
+   );
 
    await signOut(auth);
 
    message.textContent =
-   "Signup successful! Wait for admin approval.";
+    "Signup successful! Wait for admin approval.";
 
   }
 
- } catch(error) {
+ }catch(error){
 
   message.textContent = error.message;
 
- } finally {
+ }finally{
 
   mainBtn.disabled = false;
 
@@ -335,15 +596,21 @@ mainBtn.onclick = async () => {
 
 };
 
-document.getElementById("logoutBtn").onclick = async () => {
+
+// LOGOUT
+
+document.getElementById("logoutBtn").onclick = async ()=>{
 
  await signOut(auth);
+
+ currentUser = null;
 
  dashboard.style.display = "none";
  authPanel.style.display = "block";
 
  email.value = "";
  password.value = "";
+
  message.textContent = "You have logged out.";
 
 };
