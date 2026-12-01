@@ -17,7 +17,7 @@ body{
 .container{
  width:92%;
  max-width:430px;
- margin:45px auto;
+ margin:35px auto;
  background:white;
  padding:25px;
  border-radius:16px;
@@ -64,6 +64,19 @@ button:disabled{opacity:.6}
  margin:10px 0;
  overflow-wrap:anywhere;
 }
+.task{
+ background:#f8fafc;
+ border:1px solid #dbe4ec;
+ padding:15px;
+ border-radius:12px;
+ margin:12px 0;
+}
+.task h3{color:#087f5b;margin:0 0 10px}
+.task p{overflow-wrap:anywhere}
+.task-points{
+ color:#087f5b;
+ font-weight:bold;
+}
 .logout{background:#dc2626}
 </style>
 </head>
@@ -101,7 +114,7 @@ Already have an account? Login
 <div class="points">
 <p style="color:white">Your Total Points</p>
 <h1 id="points">0</h1>
-<p style="color:white">Available Points</p>
+<p style="color:white">Available Demo Points</p>
 </div>
 
 <div class="info">
@@ -117,6 +130,13 @@ Already have an account? Login
 <div class="info">
 <strong>Account Type:</strong>
 <p>User Account</p>
+</div>
+
+<!-- TASK SECTION -->
+<div class="info">
+<h2>Available Tasks</h2>
+<p>Admin-এর তৈরি করা Active Task এখানে দেখা যাবে।</p>
+<div id="taskList">Tasks লোড হচ্ছে...</div>
 </div>
 
 <button class="logout" id="logoutBtn">Logout</button>
@@ -137,6 +157,8 @@ import {
  doc,
  setDoc,
  getDoc,
+ collection,
+ getDocs,
  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
@@ -150,6 +172,7 @@ const password = document.getElementById("password");
 const mainBtn = document.getElementById("mainBtn");
 const switchBtn = document.getElementById("switchBtn");
 const message = document.getElementById("message");
+const taskList = document.getElementById("taskList");
 
 function showDashboard(userData, user) {
  authPanel.style.display = "none";
@@ -163,6 +186,65 @@ function showDashboard(userData, user) {
 
  document.getElementById("userStatus").textContent =
  userData.status || "approved";
+
+ loadTasks();
+}
+
+// LOAD ACTIVE TASKS
+async function loadTasks() {
+
+ taskList.textContent = "Tasks লোড হচ্ছে...";
+
+ try {
+
+  const snapshot = await getDocs(
+   collection(db, "tasks")
+  );
+
+  taskList.replaceChildren();
+
+  let count = 0;
+
+  snapshot.forEach((taskDoc) => {
+
+   const task = taskDoc.data();
+
+   if (task.active !== true) return;
+
+   count++;
+
+   const card = document.createElement("div");
+   card.className = "task";
+
+   const title = document.createElement("h3");
+   title.textContent = task.title || "Untitled Task";
+
+   const description = document.createElement("p");
+   description.textContent =
+    task.description || "No description";
+
+   const pointsText = document.createElement("p");
+   pointsText.className = "task-points";
+   pointsText.textContent =
+    "Reward: " + (task.points ?? 0) + " Demo Points";
+
+   card.append(title, description, pointsText);
+   taskList.appendChild(card);
+
+  });
+
+  if (count === 0) {
+   taskList.textContent = "এখনো কোনো Active Task নেই।";
+  }
+
+ } catch(error) {
+
+  console.error(error);
+  taskList.textContent =
+   "Tasks লোড করা যায়নি। Firebase Rules পরীক্ষা করো।";
+
+ }
+
 }
 
 switchBtn.onclick = () => {
